@@ -99,6 +99,18 @@ test('lintBody catches chained cd and whitespace', () => {
   assert.ok(M.lintBody('open\r\nquit').length > 0);
 });
 
+test('marine zone files: one cd per level, subject from zone ids', () => {
+  const emails = M.buildEmails([
+    { dir: 'data/forecasts/marine/coastal/am', file: 'amz651.txt' },
+    { dir: 'data/forecasts/marine/coastal/am', file: 'amz671.txt' },
+  ]);
+  assert.equal(emails.length, 1);
+  assert.equal(emails[0].subject, 'amz651 amz671');
+  assert.equal(emails[0].body,
+    'open\ncd data\ncd forecasts\ncd marine\ncd coastal\ncd am\nget amz651.txt\nget amz671.txt\nquit');
+  assertClean(emails);
+});
+
 // Every request the built page can produce must lint clean and point at a verified file.
 test('built catalog: every offered item produces a clean email', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'dist', 'zone-mailer.html'), 'utf8');
@@ -112,6 +124,9 @@ test('built catalog: every offered item produces a clean email', () => {
     const st = row[0].slice(0, 2).toLowerCase();
     reqs.push({ dir: 'data/forecasts/zone/' + st, file: st + 'z' + row[0].slice(3) + '.txt' });
   }
+  for (const row of data.marine.z) {
+    if (row[7]) reqs.push({ dir: 'data/forecasts/marine/' + row[7], file: row[0].toLowerCase() + '.txt' });
+  }
   assert.ok(reqs.length > 3000, 'national coverage');
   const emails = M.buildEmails(reqs);
   assertClean(emails);
@@ -121,12 +136,17 @@ test('built catalog: every offered item produces a clean email', () => {
   for (const u of ['FLZ071', 'FLZ072', 'FLZ172', 'WAZ315', 'HIZ001', 'PRZ001', 'MEZ001']) assert.ok(land[u], u + ' on map');
   assert.ok(Object.keys(land).filter((u) => u.startsWith('AKZ')).length > 100, 'Alaska zones on map');
   assert.equal(land.FLZ072[5], '', 'FLZ072 has its own zone file');
-  // Marine zones map to the product that lists them in its UGC headers.
-  assert.equal(marine.AMZ671[5], 'CWF-MFL');
+  // Marine zones select their own zone file; the office product that lists them in its
+  // UGC headers is kept as the whole-area alternative.
+  assert.equal(marine.AMZ671[5], 'AMZ671');
+  assert.equal(marine.AMZ671[7], 'coastal/am');
+  assert.ok(marine.AMZ671[6].split(' ').includes('CWF-MFL'), 'AMZ671 whole-area option is the Miami CWF');
   assert.equal(data.items['CWF-MFL'].file, 'fzus52.kmfl.cwf.mfl.txt');
   assert.equal(data.items['CWF-MFL'].dir, 'data/raw/fz');
-  assert.match(marine.LMZ740[5], /^NSH-LOT$/, 'Lake Michigan nearshore -> Chicago NSH');
-  assert.match(marine.PKZ710[5], /^CWF-/, 'Alaska zone -> an Alaska CWF');
+  assert.equal(marine.LMZ740[7], 'near_shore/lm', 'Lake Michigan nearshore zone file');
+  assert.ok(marine.LMZ740[6].split(' ').includes('NSH-LOT'), 'LMZ740 whole-area option is the Chicago NSH');
+  assert.equal(marine.PKZ710[7], 'coastal/pk', 'Alaska zone file');
+  assert.ok(data.marine.z.filter((r) => r[7]).length > 400, 'most marine zones have their own file');
   for (const id of ['AFD-MFL', 'ZFP-MFL', 'NHC-atlantic-outlook']) assert.ok(data.items[id], id);
   // Every offered product was modified within the freshness window, except NHC storm slots,
   // which keep the last storm's files by design.

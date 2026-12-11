@@ -12,8 +12,9 @@ Steps
   3. Verify against tgftp.nws.noaa.gov:
        - land zones: data/forecasts/zone/<st>/<st>z<nnn>.txt exists and is fresh,
          else fall back to the office ZFP whose UGC headers list the zone;
-       - marine zones: download every fresh CWF/NSH/GLF product in data/raw/fz and
-         map zones to products by parsing the UGC lines (no guessed filenames);
+       - marine zones: per-zone file data/forecasts/marine/<type>/<xx>/<ugc>.txt if listed
+         and fresh; office CWF/NSH/GLF products in data/raw/fz are mapped to zones by
+         parsing their UGC lines (no guessed filenames) and offered as the whole-area option;
        - office AFD/HWO/ZFP, offshore, high seas, NHC products from live listings.
      Write build-report.md. Anything not verified is not offered.
   4. Inline src/* + data into dist/zone-mailer.html.
@@ -659,17 +660,43 @@ def build_catalog(feats, offices, stations, offline):
         log.append(('ok', 'data/raw/fz', n, fz[n]))
         for u in ugcs:
             zone_products.setdefault(u, []).append((pref[m.group(2)], iid))
-    mstats = {'mapped': 0, 'none': 0}
+    # ---- marine per-zone files: data/forecasts/marine/{coastal,near_shore,great_lakes}/<xx>/<ugc>.txt
+    # Each holds just that zone's segment of the office product (much smaller over Winlink).
+    own, own_stale = {}, {}
+    for kind in ('coastal', 'near_shore', 'great_lakes'):
+        base = 'data/forecasts/marine/' + kind
+        for sub in sorted(listing(base, offline)):
+            if not re.fullmatch(r'[a-z]+/', sub):
+                continue
+            d = base + '/' + sub[:-1]
+            for n, mod in listing(d, offline).items():
+                if not re.fullmatch(r'[a-z]{3}\d{3}\.txt', n):
+                    continue
+                u = n[:-4].upper()
+                if is_fresh(mod):
+                    if u not in own or parse_mod(mod) > parse_mod(own[u][1]):
+                        own[u] = (d, mod)
+                elif u not in own_stale or parse_mod(mod) > parse_mod(own_stale[u][1]):
+                    own_stale[u] = (d, mod)
+    mstats = {'own': 0, 'office': 0, 'none': 0}
     for f in feats['marine']:
-        prods = sorted(zone_products.get(f['ugc'], []))
-        if prods:
-            f['item'] = prods[0][1]
-            f['alt'] = [p[1] for p in prods[1:]]
-            mstats['mapped'] += 1
+        prods = [p[1] for p in sorted(zone_products.get(f['ugc'], []))]
+        if f['ugc'] in own:
+            d, mod = own[f['ugc']]
+            f['item'], f['own'], f['alt'] = f['ugc'], d[len('data/forecasts/marine/'):], prods
+            f['mod'] = mod_iso(mod)
+            log.append(('ok', d, f['ugc'].lower() + '.txt', mod))
+            mstats['own'] += 1
+        elif prods:
+            f['item'], f['alt'] = prods[0], prods[1:]
+            if f['ugc'] in own_stale:
+                d, mod = own_stale[f['ugc']]
+                log.append(('stale', d, f['ugc'].lower() + '.txt', mod))
+            mstats['office'] += 1
         else:
             f['item'] = None
             mstats['none'] += 1
-            omitted.append('%s (%s): no current marine product lists this zone' % (f['ugc'], f['name']))
+            omitted.append('%s (%s): no current zone file and no current marine product lists this zone' % (f['ugc'], f['name']))
 
     # ---- offshore (titles from product text)
     onames = [n for n, mod in fz.items() if re.fullmatch(r'fz[a-z]{2}\d\d\.[a-z]{4}\.off\.[a-z0-9]+\.txt', n) and is_fresh(mod)]
@@ -743,8 +770,8 @@ def write_report(meta, feats, items, storms, log, omitted, skipped, zstats, msta
     L += ['', '## Summary', '',
           '- Land zones on map: %d. Own zone file (fresh): %d. Fallback to office ZFP: %d. Not offered: %d.'
           % (len(feats['land']), zstats['file'], zstats['zfp'], zstats['none']),
-          '- Marine zones on map: %d. Mapped to a current product by UGC: %d. Not offered: %d.'
-          % (len(feats['marine']), mstats['mapped'], mstats['none']),
+          '- Marine zones on map: %d. Own zone file (fresh): %d. Office product only (zone listed in its UGC header): %d. Not offered: %d.'
+          % (len(feats['marine']), mstats['own'], mstats['office'], mstats['none']),
           '- Products offered (office, marine, offshore, high seas, NHC): %d.' % len(items),
           '- NHC storm slots with files: %s' % ', '.join('%s %s' % (b, s) for b, s in storms.items()),
           '- ZIP codes (%s Census ZCTA Gazetteer): %d inside a zone, %d matched to the nearest zone (point in water),'
@@ -804,7 +831,7 @@ def main():
                                 'none': 'none:' + f.get('why', '')}[f['status']]] for f in feats['land']],
                      g='!'.join(f['g'] for f in feats['land'])),
         'marine': dict(marine, z=[[f['ugc'], f['name'], f['office'], f['lx'], f['ly'], f.get('item') or '',
-                                   ' '.join(f.get('alt', []))] for f in feats['marine']],
+                                   ' '.join(f.get('alt', [])), f.get('own', '')] for f in feats['marine']],
                        g='!'.join(f['g'] for f in feats['marine'])),
         'omitted': omitted,
         'zips': zips, 'zipSrc': ('%s Census ZCTA Gazetteer' % zyear) if zips else '',

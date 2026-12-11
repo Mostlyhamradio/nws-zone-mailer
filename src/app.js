@@ -91,7 +91,8 @@
       } else {
         z.item = row[5] || null; z.status = z.item ? 'marine' : 'none';
         z.alt = row[6] ? row[6].split(' ') : [];
-        if (!z.item) z.why = 'no current marine product lists this zone';
+        if (row[7]) { z.status = 'file'; z.dir = 'data/forecasts/marine/' + row[7]; }
+        if (!z.item) z.why = 'no current zone file, and no current marine product lists this zone';
       }
       zones[z.ugc] = z; zoneList.push(z);
       if (z.item && z.item !== z.ugc) (byItem[z.item] = byItem[z.item] || []).push(z);
@@ -114,6 +115,9 @@
       var st = z.state.toLowerCase();
       return { label: z.ugc + ' ' + z.name, group: 'zone', dir: 'data/forecasts/zone/' + st, file: st + 'z' + z.ugc.slice(3) + '.txt', office: z.office, mod: '' };
     }
+    if (z && z.kind === 'marine' && z.status === 'file') {
+      return { label: z.ugc + ' ' + z.name, group: 'zone', dir: z.dir, file: z.ugc.toLowerCase() + '.txt', office: z.office, mod: '' };
+    }
     return null;
   }
   function pathOf(it) { return it.dir + '/' + it.file; }
@@ -123,6 +127,10 @@
     var it = z.item && getItem(z.item);
     if (!it) return { head: head, body: 'Not available: ' + (z.why || 'not found on server at build time') + '.' };
     if (z.status === 'zfp') return { head: head, body: 'No current zone file (' + z.why + '). Selecting it requests the whole-office product instead: ' + pathOf(it) + '.' };
+    if (z.kind === 'marine' && z.status === 'file') {
+      var whole = z.alt.filter(getItem).map(function (a) { var w = getItem(a); return w.label + ' (' + pathOf(w) + ', ' + (w.zones || 'all') + ' zones + synopsis)'; });
+      return { head: head, body: 'Requests ' + pathOf(it) + ' — this zone only.' + (whole.length ? ' Whole-area option in the office products: ' + whole.join('; ') + '.' : '') };
+    }
     if (z.kind === 'marine') {
       var alt = z.alt.filter(getItem).map(function (a) { return getItem(a).label; });
       return { head: head, body: 'Requests ' + pathOf(it) + ' — ' + it.note + (alt.length ? ' Also covered by: ' + alt.join('; ') + '.' : '') };

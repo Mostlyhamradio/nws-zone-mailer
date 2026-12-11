@@ -38,7 +38,7 @@
     return parts;
   }
 
-  /** Short subject for one email. "z72" style for zone files, else the last dir segment. */
+  /** Short subject for one email. "z72" style for land zone files, "amz671" for marine zone files, else the last dir segment. */
   function subjectFor(dirParts, files) {
     var n = dirParts.length;
     if (n >= 3 && dirParts[n - 3] === 'forecasts' && dirParts[n - 2] === 'zone') {
@@ -50,6 +50,10 @@
         return nums.length <= 3 ? nums.join(' ') : nums[0] + ' +' + (nums.length - 1);
       }
       return 'zones';
+    }
+    if (dirParts.indexOf('marine') !== -1 && files.every(function (f) { return /^[a-z]{3}\d{3}\.txt$/.test(f); })) {
+      var ids = files.map(function (f) { return f.slice(0, 6); });   // amz671.txt -> amz671
+      return ids.length <= 3 ? ids.join(' ') : ids[0] + ' +' + (ids.length - 1);
     }
     return dirParts[n - 1].replace(/_/g, '');
   }

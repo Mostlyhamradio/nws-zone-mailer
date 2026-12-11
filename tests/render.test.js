@@ -65,13 +65,18 @@ async function run(name, ctxOpts) {
   assert.ok(await page.locator('#office-items input[data-item="CWF-MFL"]').count() === 1, 'Miami office lists its CWF');
   await page.locator('#mapwrap').screenshot({ path: path.join(shots, name + '-broward-zoom.png') });
 
-  // Marine zone -> office coastal waters file, with "many zones + synopsis" wording.
+  // Marine zone -> its own zone file; office coastal waters file named as the whole-area option.
+  await page.evaluate(() => window.__zm.select([]));
   await tapZone(page, 'AMZ671', !!ctxOpts.hasTouch);
-  assert.match(await page.locator('#info').textContent(), /AMZ671.*fzus52\.kmfl\.cwf\.mfl\.txt.*synopsis/s);
+  assert.match(await page.locator('#info').textContent(),
+    /AMZ671.*data\/forecasts\/marine\/coastal\/am\/amz671\.txt.*this zone only.*fzus52\.kmfl\.cwf\.mfl\.txt.*synopsis/s);
+  assert.ok((await page.textContent('#emails')).includes('cd marine\ncd coastal\ncd am\nget amz671.txt'), 'AMZ671 alone is requested');
+  assert.equal(await page.$$eval('#map .zone.marine.on', (ps) => ps.length), 1, 'only the tapped marine zone is highlighted');
+  await page.locator('#mapwrap').screenshot({ path: path.join(shots, name + '-marine-zone.png') });
 
   // A Great Lakes zone elsewhere in the country.
   await tapZone(page, 'LMZ740', !!ctxOpts.hasTouch);
-  assert.match(await page.locator('#info').textContent(), /LMZ740.*fzus53\.klot\.nsh\.lot\.txt/s);
+  assert.match(await page.locator('#info').textContent(), /LMZ740.*near_shore\/lm\/lmz740\.txt.*fzus53\.klot\.nsh\.lot\.txt/s);
   await page.locator('#mapwrap').screenshot({ path: path.join(shots, name + '-chicago-zoom.png') });
 
   // Preset -> 3 emails in order.

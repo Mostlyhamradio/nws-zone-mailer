@@ -23,9 +23,10 @@
 |---|---|---|
 | Land zone, e.g. FLZ072 | `data/forecasts/zone/fl/flz072.txt` | Listed in the directory **and** updated within 30 days of the build |
 | Land zone without a current file | the office zone forecast product (ZFP) whose UGC headers list that zone | Product downloaded at build; zone code found in its headers |
-| Marine zone, e.g. AMZ671 | the office coastal waters (CWF), nearshore (NSH) or open lakes (GLF) product that lists that zone, e.g. `data/raw/fz/fzus52.kmfl.cwf.mfl.txt` | Every current CWF/NSH/GLF downloaded at build, and its UGC lines parsed (ranges like `LMZ740>742` included) |
+| Marine zone, e.g. AMZ671 | that zone's own file, e.g. `data/forecasts/marine/coastal/am/amz671.txt` (`coastal`, `near_shore` or `great_lakes`) | Listed in the directory **and** updated within 30 days of the build |
+| Marine zone without a current file | the office coastal waters (CWF), nearshore (NSH) or open lakes (GLF) product that lists that zone | Every current CWF/NSH/GLF downloaded at build, and its UGC lines parsed (ranges like `LMZ740>742` included) |
 
-The page says that one marine file covers many zones plus a synopsis. When a zone appears in more than one product, the page prefers CWF, then NSH, then GLF, and the info line names the alternatives.
+A marine zone file holds just that zone's forecast segment, so it is small over Winlink. Several marine zones in the same directory share one email, with a subject like `amz651 amz671`. The whole-area office product, which covers all of that office's zones plus a synopsis, is in the office picker. The info line for each marine zone names it. In this build every marine zone that has a forecast also has its own current file.
 
 ## Hosted copy
 
@@ -63,13 +64,13 @@ npm run test:render               # headless desktop/phone render; screenshots i
 
 Results from this build:
 - **Land zones:** 4,039 on the map. 4,031 have a current zone file.
-- **Marine zones:** 561 on the map. 553 are mapped to a current product.
+- **Marine zones:** 561 on the map. 553 have their own current zone file.
 - **Products:** 450 offered.
 - **ZIP codes:** 33,791 Census ZIP areas. 33,759 fall inside a zone. 31 (point in water) use the nearest zone within about 11 km. 1 is outside the map.
 
 **Not offered**
 - **Guam (GUZ001) and the Northern Marianas (MPZ001–007), land and marine (PMZ151–154).** The Guam zone file dates from 2019, and no current Guam zone-forecast or Marianas coastal-waters file exists on the server.
-- **LCZ422/423** (St. Clair and Detroit rivers) and **PZZ410/415** (Humboldt Bay and its bar). No current marine product lists these zones.
+- **LCZ422/423** (St. Clair and Detroit rivers) and **PZZ410/415** (Humboldt Bay and its bar). There is no current zone file for them, and no current marine product lists them.
 - **`fznt31.knhc.off.n20.txt`.** This file is not on the server.
 - **Miami Hazardous Weather Outlook `flus42.kmfl.hwo.mfl.txt`.** The server copy is from April 2025, so it is treated as retired. Only about 40 offices currently have a fresh HWO file on the server.
 - **Empty NHC storm slots** (`storm_6` to `storm_9` in each basin).
@@ -78,7 +79,7 @@ Results from this build:
 
 ## Assumptions
 
-- **Freshness.** A file not modified within 30 days of the build is treated as retired. The server keeps many dead files: zone files from 2008–2019, per-zone marine files from 2008–09, and old HWOs. NHC storm slots are exempt and show the last advisory date instead.
+- **Freshness.** A file not modified within 30 days of the build is treated as retired. The server keeps many dead files: land zone files from 2008–2019, the old per-zone marine files under `data/forecasts/zone/am` etc. from 2008–09 (the current ones are under `data/forecasts/marine/`), and old HWOs. NHC storm slots are exempt and show the last advisory date instead.
 - **No guessed file names.** Office products are matched by file-name pattern (`.afd.`, `.hwo.`, `.zfp.`, `.cwf.`, `.nsh.`, `.glf.`, `.off.`) in the live listings. Each is assigned to an office by its 4-letter station ID from the CWA shapefile (KMFL, PAFC, TJSJ...).
 - **Footer notice.** The wording drops "Miami" ("most NWS warning products are polygon-based") because the tool is national now.
 - **Subjects** are short and made up by the tool: `z72`, `z71 z72 z172`, or the last directory name (`fz`, `weather`, `storm2`). FTPmail ignores the subject.

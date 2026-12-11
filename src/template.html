@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>NWS Zone Mailer</title>
+<style>/*@STYLE@*/</style>
+</head>
+<body>
+<header class="top">
+  <h1>NWS Zone Mailer <span class="sub">FTPmail forecast requests for every NWS zone</span></h1>
+</header>
+<main class="layout">
+  <section class="mapcol" aria-label="Zone map">
+    <div class="finder">
+      <label class="search">
+        <span class="sr">Search zones and products</span>
+        <input type="search" id="q" placeholder="Search: ZIP code, FLZ072, Broward, Seattle, AMZ671..." autocomplete="off">
+      </label>
+      <label>State <select id="state-jump"><option value="">Jump to state&hellip;</option></select></label>
+      <label>Office <select id="office"><option value="">Choose office&hellip;</option></select></label>
+    </div>
+    <div id="results" class="results" hidden></div>
+    <div class="toolbar">
+      <fieldset class="layers">
+        <legend class="sr">Map layers</legend>
+        <label><input type="checkbox" id="t-land" checked> Land zones</label>
+        <label><input type="checkbox" id="t-marine" checked> Marine zones</label>
+        <label><input type="checkbox" id="t-states" checked> States</label>
+        <label><input type="checkbox" id="t-offices"> Office areas</label>
+        <label><input type="checkbox" id="t-labels" checked> Labels</label>
+      </fieldset>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" id="z-in" aria-label="Zoom in">+</button>
+        <button type="button" id="z-out" aria-label="Zoom out">&minus;</button>
+        <button type="button" id="z-reset">All</button>
+      </div>
+    </div>
+    <div class="mapwrap" id="mapwrap">
+      <svg id="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Map of NWS forecast zones. Use the search box for keyboard access.">
+        <rect class="sea" id="sea"/>
+        <g id="lyr-marine"></g>
+        <g id="lyr-land"></g>
+        <g id="lyr-offices" style="display:none"></g>
+        <g id="lyr-states"></g>
+        <g id="insets"></g>
+        <g id="labels" class="labels"></g>
+      </svg>
+      <div id="tip" class="tip" hidden></div>
+    </div>
+    <div id="info" class="info" aria-live="polite">Tap or click a zone to select it. Drag to pan; pinch, scroll or use + to zoom. Or search above.</div>
+  </section>
+
+  <aside class="panel" aria-label="Selection and emails">
+    <section>
+      <h2>Starter presets</h2>
+      <div class="presets">
+        <button type="button" id="p-metro">Metro Broward + Miami coastal waters + NHC outlook</button>
+        <button type="button" id="p-storm">Storm watch (NHC outlook, discussion, summary + storm + offshore)</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Selected <span id="count" class="count">0</span></h2>
+      <ul id="selected" class="selected"></ul>
+      <button type="button" id="clear" class="secondary">Clear</button>
+    </section>
+
+    <section>
+      <div class="emailhead">
+        <h2>Emails <span id="ecount" class="count">0</span></h2>
+        <button type="button" id="copyall">Copy all</button>
+      </div>
+      <p class="hint">One email per server directory. Paste each one into its own Winlink message: To, Subject, then the body exactly as shown.</p>
+      <div id="emails"></div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </section>
+
+    <section>
+      <h2>Office products <span id="office-name" class="hint"></span></h2>
+      <div id="office-items"><p class="hint">Pick an office above, or click a zone.</p></div>
+    </section>
+
+    <section>
+      <h2>Tropical (NHC)</h2>
+      <label>Basin <select id="basin"></select></label>
+      <div id="nhc-base"></div>
+      <h3>Active storm</h3>
+      <label>Storm slot <select id="storm-n"></select></label>
+      <p class="hint">Storms are numbered storm_1&hellip;storm_9 per basin in order of active advisories. Check the outlook or summary first to learn which slot a storm uses. Files can remain from a past storm: check the issue time.</p>
+      <div id="storm-files"></div>
+    </section>
+
+    <details class="card">
+      <summary>Offshore and high seas</summary>
+      <div id="offshore"></div>
+    </details>
+
+    <details class="card tips">
+      <summary>Winlink tips</summary>
+      <ul>
+        <li>Replies only arrive if the sender is on your Winlink whitelist. Sending a message to an internet address adds it, so send to <code>NWS.FTPMail.OPS@noaa.gov</code> once (or add it in Winlink account settings) before relying on replies.</li>
+        <li>Winlink limits message size to about 120&nbsp;KB compressed. Ask for a few files per email; large products may be refused.</li>
+        <li>Test first: send an email to <code>NWS.FTPMail.OPS@noaa.gov</code> with a body of just <code>help</code>. If the help text comes back, your path works.</li>
+        <li>Plain text only. Match capitalization exactly. No signature, no blank lines, one <code>cd</code> per directory level.</li>
+      </ul>
+    </details>
+  </aside>
+</main>
+<footer class="foot">
+  <p id="dates"></p>
+  <p class="notice">Zone boundaries change; most NWS warning products are polygon-based, not zone-based. Files may not be the latest forecast; check issue times. The internet should not be relied on for current warnings. Plain text only, match capitalization, allowlist NWS.FTPMail.OPS@noaa.gov in your Winlink account.</p>
+  <details><summary>Not offered (failed build-time verification)</summary><ul id="omitted" class="hint"></ul></details>
+</footer>
+<script>/*@MAILER@*/</script>
+<script>/*@DATA@*/</script>
+<script>/*@APP@*/</script>
+</body>
+</html>

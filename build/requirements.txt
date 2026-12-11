@@ -1,0 +1,4 @@
+pyshp>=2.3
+shapely>=2.0
+topojson>=1.8
+numpy>=1.26
